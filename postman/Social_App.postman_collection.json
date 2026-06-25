@@ -1,0 +1,543 @@
+{
+  "info": {
+    "_postman_id": "social-app-api-v2",
+    "name": "Social App API",
+    "description": "# Social App — Full API Collection\n\n## Stack\n- **REST** → Posts, Auth, Users, Friends, Groups, Chats, Upload, Notifications\n- **GraphQL** → Comments (write)\n- **Socket.io** → Realtime chat\n\n## First time setup\n1. Import **Environment** → select `Social App — Local`\n2. Run folder **01 — Quick Start** top to bottom\n3. Change `email` / `username` if account exists\n\n## Auth flow\n`Register` → `Verify Email (OTP)` → `Login` → use `{{token}}`\n\n## Variables auto-saved\n| Variable | Saved by |\n|----------|----------|\n| otp | Register / Send OTP |\n| token, refreshToken | Login / Refresh |\n| postId | Create Post |\n| commentId | Add Comment |\n| friendId | Search Users |\n| chatId | Direct Chat |\n| groupId | Create Group |",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" }
+  ],
+  "item": [
+    {
+      "name": "01 — Quick Start",
+      "description": "Run **in order** for new account setup.",
+      "item": [
+        {
+          "name": "01 Register",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const j = pm.response.json();",
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "if (j.data?.user?._id) pm.environment.set('userId', j.data.user._id);",
+            "if (j.data?.devOtp) pm.environment.set('otp', j.data.devOtp);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"{{displayName}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "02 Send OTP",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const j = pm.response.json();",
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "if (j.data?.devOtp) pm.environment.set('otp', j.data.devOtp);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/send-otp"
+          }
+        },
+        {
+          "name": "03 Verify Email",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('Verified', () => pm.response.json().data.message.includes('verified'));"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"{{otp}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/verify-email"
+          }
+        },
+        {
+          "name": "04 Login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const j = pm.response.json();",
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "if (j.data?.token) pm.environment.set('token', j.data.token);",
+            "if (j.data?.refreshToken) pm.environment.set('refreshToken', j.data.refreshToken);",
+            "if (j.data?.user?._id) pm.environment.set('userId', j.data.user._id);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "05 Get Me",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/me" }
+        }
+      ]
+    },
+    {
+      "name": "02 — Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.user?._id) pm.environment.set('userId', j.data.user._id);",
+            "if (j.data?.devOtp) pm.environment.set('otp', j.data.devOtp);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"{{displayName}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Send OTP",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.devOtp) pm.environment.set('otp', j.data.devOtp);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/send-otp"
+          }
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"{{otp}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/verify-email"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.token) pm.environment.set('token', j.data.token);",
+            "if (j.data?.refreshToken) pm.environment.set('refreshToken', j.data.refreshToken);",
+            "if (j.data?.user?._id) pm.environment.set('userId', j.data.user._id);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.token) pm.environment.set('token', j.data.token);",
+            "if (j.data?.refreshToken) pm.environment.set('refreshToken', j.data.refreshToken);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+        },
+        {
+          "name": "Resend Verification",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.devOtp) pm.environment.set('otp', j.data.devOtp);"
+          ] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/resend-verification" }
+        },
+        {
+          "name": "Forgot Password",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.devToken) pm.environment.set('resetToken', j.data.devToken);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"newpass123456\"\n}" },
+            "url": "{{baseUrl}}/api/auth/reset-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 — Users",
+      "item": [
+        { "name": "Get Me", "request": { "method": "GET", "url": "{{baseUrl}}/api/users/me" } },
+        { "name": "Get Profile", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/users/profile/{{userId}}" } },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Updated Name\",\n  \"bio\": \"Hello world\"\n}" },
+            "url": "{{baseUrl}}/api/users/profile"
+          }
+        },
+        {
+          "name": "Search Users",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "const me = pm.environment.get('userId');",
+            "if (j.data?.length) {",
+            "  const u = j.data.find(x => x._id !== me) || j.data[0];",
+            "  pm.environment.set('friendId', u._id);",
+            "}"
+          ] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/users/search?q=test&limit=20" }
+        },
+        { "name": "Get Online Users", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/users/online" } },
+        {
+          "name": "Save FCM Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"FCM_DEVICE_TOKEN_HERE\"\n}" },
+            "url": "{{baseUrl}}/api/users/fcm-token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 — Posts (REST)",
+      "item": [
+        {
+          "name": "Create Post",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?._id) pm.environment.set('postId', j.data._id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"My first post 🚀\",\n  \"images\": []\n}" },
+            "url": "{{baseUrl}}/api/posts"
+          }
+        },
+        {
+          "name": "Get All Posts",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.length && !pm.environment.get('postId')) pm.environment.set('postId', j.data[0]._id);"
+          ] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/posts?limit=20" }
+        },
+        { "name": "Get Post by ID", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}" } },
+        { "name": "Get Friends Feed", "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/feed?limit=20" } },
+        { "name": "Get Comments (read)", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}/comments" } },
+        {
+          "name": "React to Post",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reactionType\": \"love\"\n}" },
+            "url": "{{baseUrl}}/api/posts/{{postId}}/react"
+          }
+        },
+        {
+          "name": "Update Post",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Updated post content\"\n}" },
+            "url": "{{baseUrl}}/api/posts/{{postId}}"
+          }
+        },
+        { "name": "Delete Post", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/{{postId}}" } }
+      ]
+    },
+    {
+      "name": "06 — Comments (GraphQL)",
+      "item": [
+        {
+          "name": "Add Comment",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.addComment?._id) pm.environment.set('commentId', j.data.addComment._id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"query\":\"mutation { addComment(postId: \\\"{{postId}}\\\", content: \\\"Nice post!\\\") { _id content author { username } createdAt } }\"}" },
+            "url": "{{baseUrl}}/graphql"
+          }
+        },
+        {
+          "name": "Add Reply",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"query\":\"mutation { addReply(postId: \\\"{{postId}}\\\", parentCommentId: \\\"{{commentId}}\\\", content: \\\"Thanks!\\\") { _id content author { username } } }\"}" },
+            "url": "{{baseUrl}}/graphql"
+          }
+        },
+        {
+          "name": "React to Comment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"query\":\"mutation { reactToComment(commentId: \\\"{{commentId}}\\\", reactionType: love) { _id reactions { type user { username } } } }\"}" },
+            "url": "{{baseUrl}}/graphql"
+          }
+        },
+        {
+          "name": "Update Comment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"query\":\"mutation { updateComment(commentId: \\\"{{commentId}}\\\", content: \\\"Edited\\\") { _id content } }\"}" },
+            "url": "{{baseUrl}}/graphql"
+          }
+        },
+        {
+          "name": "Delete Comment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"query\":\"mutation { deleteComment(commentId: \\\"{{commentId}}\\\") { success message } }\"}" },
+            "url": "{{baseUrl}}/graphql"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 — Friends",
+      "item": [
+        { "name": "Get Friends", "request": { "method": "GET", "url": "{{baseUrl}}/api/friends" } },
+        { "name": "Get Blocked", "request": { "method": "GET", "url": "{{baseUrl}}/api/friends/blocked" } },
+        {
+          "name": "Send Request",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?._id) pm.environment.set('requestId', j.data._id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"receiverId\": \"{{friendId}}\"\n}" },
+            "url": "{{baseUrl}}/api/friends/requests"
+          }
+        },
+        { "name": "Get Pending Requests", "request": { "method": "GET", "url": "{{baseUrl}}/api/friends/requests" } },
+        { "name": "Accept Request", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/friends/requests/{{requestId}}/accept" } },
+        { "name": "Decline Request", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/friends/requests/{{requestId}}/decline" } },
+        { "name": "Unfriend", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/friends/{{friendId}}" } },
+        {
+          "name": "Block User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"targetId\": \"{{friendId}}\"\n}" },
+            "url": "{{baseUrl}}/api/friends/block"
+          }
+        },
+        {
+          "name": "Unblock User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"targetId\": \"{{friendId}}\"\n}" },
+            "url": "{{baseUrl}}/api/friends/unblock"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 — Groups",
+      "item": [
+        { "name": "Get My Groups", "request": { "method": "GET", "url": "{{baseUrl}}/api/groups" } },
+        {
+          "name": "Create Group",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.group?._id) pm.environment.set('groupId', j.data.group._id);",
+            "if (j.data?.chat?._id) pm.environment.set('chatId', j.data.chat._id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dev Team\",\n  \"description\": \"Group chat\",\n  \"memberIds\": []\n}" },
+            "url": "{{baseUrl}}/api/groups"
+          }
+        },
+        {
+          "name": "Update Group",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dev Team v2\",\n  \"description\": \"Updated\"\n}" },
+            "url": "{{baseUrl}}/api/groups/{{groupId}}"
+          }
+        },
+        {
+          "name": "Add Member",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{friendId}}\"\n}" },
+            "url": "{{baseUrl}}/api/groups/{{groupId}}/members"
+          }
+        },
+        { "name": "Remove Member", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/groups/{{groupId}}/members/{{friendId}}" } },
+        { "name": "Leave Group", "request": { "method": "POST", "url": "{{baseUrl}}/api/groups/{{groupId}}/leave" } }
+      ]
+    },
+    {
+      "name": "09 — Chats",
+      "item": [
+        {
+          "name": "Get My Chats",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.length && !pm.environment.get('chatId')) pm.environment.set('chatId', j.data[0]._id);"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/chats" }
+        },
+        {
+          "name": "Create Direct Chat",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?._id) pm.environment.set('chatId', j.data._id);"
+          ] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/chats/direct/{{friendId}}" }
+        },
+        {
+          "name": "Send Message (REST)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?._id) pm.environment.set('messageId', j.data._id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Hello! 👋\"\n}" },
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/messages"
+          }
+        },
+        { "name": "Get Messages", "request": { "method": "GET", "url": "{{baseUrl}}/api/chats/{{chatId}}/messages?limit=50" } },
+        {
+          "name": "Mark as Read",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"messageIds\": [\"{{messageId}}\"]\n}" },
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/read"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 — Notifications",
+      "item": [
+        {
+          "name": "Get All",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.length) pm.environment.set('notificationId', j.data[0]._id);"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications?limit=30" }
+        },
+        { "name": "Unread Count", "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications/unread-count" } },
+        { "name": "Mark Read", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read" } },
+        { "name": "Mark All Read", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/notifications/read-all" } }
+      ]
+    },
+    {
+      "name": "11 — Upload",
+      "item": [
+        {
+          "name": "Upload Profile Pic",
+          "request": {
+            "method": "POST",
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "" }] },
+            "url": "{{baseUrl}}/api/upload/profile-pic"
+          }
+        },
+        {
+          "name": "Upload Post Images",
+          "request": {
+            "method": "POST",
+            "body": { "mode": "formdata", "formdata": [{ "key": "files", "type": "file", "src": "" }] },
+            "url": "{{baseUrl}}/api/upload/post-images"
+          }
+        },
+        { "name": "Delete Profile Pic", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/upload/profile-pic" } },
+        {
+          "name": "Get Files",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const j = pm.response.json();",
+            "if (j.data?.length) pm.environment.set('fileId', j.data[0]._id);"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/upload/files" }
+        },
+        { "name": "Presigned URL", "request": { "method": "GET", "url": "{{baseUrl}}/api/upload/files/{{fileId}}/presigned" } }
+      ]
+    },
+    {
+      "name": "12 — Socket.io Reference",
+      "item": [
+        {
+          "name": "📖 Socket Events Guide",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "## Connect\n```javascript\nimport { io } from 'socket.io-client';\nconst socket = io('{{baseUrl}}', {\n  auth: { token: pm.environment.get('token') }\n});\n```\n\n## Listen\n| Event | Data |\n|-------|------|\n| `connection:success` | profile, friends, groups |\n| `messageReceived` | new DM message |\n| `groupMessageReceived` | new group message |\n| `userTyping` | typing indicator |\n| `userOnline` / `userOffline` | presence |\n| `messagesRead` | read receipts |\n\n## Emit\n```javascript\nsocket.emit('joinChat', { chatId: '...' });\nsocket.emit('joinGroup', { groupId: '...' });\nsocket.emit('sendMessage', { chatId, content: 'Hi' }, (res) => {});\nsocket.emit('sendGroupMessage', { groupId, content: 'Hi team' });\nsocket.emit('typingStart', { chatId });\nsocket.emit('typingStop', { chatId });\nsocket.emit('markAsRead', { chatId, messageIds: [] });\n```"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: social-app-mongo
+    ports:
+      - '27017:27017'
+    volumes:
+      - social_app_mongo_data:/data/db
+    restart: unless-stopped
+
+  api:
+    build: .
+    container_name: social-app-api
+    ports:
+      - '4000:4000'
+    env_file:
+      - .env
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/social-app
+    depends_on:
+      - mongodb
+    volumes:
+      - ./uploads:/app/uploads
+    restart: unless-stopped
+
+volumes:
+  social_app_mongo_data:
